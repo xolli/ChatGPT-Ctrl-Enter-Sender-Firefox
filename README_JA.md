@@ -1,4 +1,4 @@
-# ChatGPT Ctrl+Enter Sender
+# ChatGPT Ctrl+Enter Sender (Firefox)
 
 [English](README.md) | 日本語 | [简体中文](README_CH.md)
 
@@ -10,10 +10,12 @@
 ## 対応ブラウザ
 
 ### Chromium ベースのブラウザ (例: Chrome, Edge, Brave など)
-[Chat AI Ctrl+Enter Sender - Chrome ウェブストア](https://chromewebstore.google.com/detail/chat-ai-ctrl+enter-sender/gbncgdhklmnckojlibfhdadpfbcdbnch)
+Chromium 版は[こちら](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender)をご覧ください。
 
 ### Firefox
-サポート終了。[最後のビルド](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender/tree/firefox)をそのまま残していますが、動作しなくなる場合があります。詳細は [#137](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender/issues/137)。
+[Firefox アドオン](https://addons.mozilla.org/en-US/firefox/addon/chatgpt-ctrl-enter-sender-fork/)からインストールできます。
+
+[最新の XPI リリース](https://github.com/xolli/ChatGPT-Ctrl-Enter-Sender-Firefox/releases)をダウンロードできます。
 
 ## 機能
 
@@ -28,8 +30,8 @@
 * <https://gemini.google.com>
 * <https://copilot.microsoft.com>
 * <https://copilot.com/chat> (opt-in)
-* <https://m365.cloud.microsoft/chat>
 * <https://copilot.cloud.microsoft> (opt-in)
+* <https://m365.cloud.microsoft/chat>
 * <https://chat.deepseek.com>
 * <https://grok.com>
 * <https://www.perplexity.ai>
@@ -45,6 +47,8 @@
 * <https://manus.im> (opt-in)
 * <https://muse.ai> (opt-in)
 
+Firefox 版は Gemini の新しい Lexical 入力欄にも対応しています。
+
 *オプトイン サイトは、利用者が有効化を選んだ場合にのみアクセス権限を求めます。新しいホスト名への対応を追加した更新で拡張機能が無効化されるのを防ぐためです。サイトを開いて拡張機能のアイコンをクリックし、「Enable on this site」を一度押してください。初回インストール時には、これらを案内する設定ページが一度だけ開きます。*
 
 ## デモ動画
@@ -57,11 +61,6 @@
 問題が発生した場合は、一時的にこれらの拡張機能を無効化し、問題が解消するかご確認ください。
 
 * [WebChatGPT](https://chrome.google.com/webstore/detail/webchatgpt-chatgpt-with-i/lpfemeioodjbpieminkklglpmhlngfcn)
-
-### Microsoft Edge での制限について
-
-Microsoft Edge では、`copilot.microsoft.com` や `m365.cloud.microsoft` などの Microsoft ドメインで拡張機能が動作しないことが確認されています (2026年7月時点)。<br>
-これらのサイトで本拡張機能を利用する場合は、Chrome などの他の Chromium ベースのブラウザをお試しください。
 
 ## スポンサー
 

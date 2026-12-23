@@ -6,96 +6,123 @@ const test = require("node:test");
 const serviceWorkerPath = path.join(__dirname, "..", "service-worker.js");
 
 function toDataUrl(source) {
-    return "data:text/javascript;base64," + Buffer.from(source, "utf8").toString("base64");
+  return "data:text/javascript;base64," + Buffer.from(source, "utf8").toString("base64");
 }
 
 async function loadServiceWorker(deps) {
-    const listeners = {};
-    const events = [];
-    globalThis.__serviceWorkerDeps = deps;
+  const listeners = {};
+  const events = [];
+  const iconCalls = [];
+  let siteSettings = {};
+  globalThis.__serviceWorkerDeps = deps;
+  globalThis.chrome = {
+    action: {
+      enable: async () => events.push("enable"),
+      setIcon: async (details) => {
+        events.push("icon");
+        iconCalls.push(details);
+      },
+    },
+    permissions: {
+      onAdded: { addListener: (listener) => { listeners.onAdded = listener; } },
+      onRemoved: { addListener: (listener) => { listeners.onRemoved = listener; } },
+    },
+    runtime: {
+      id: "test-extension",
+      onInstalled: { addListener: (listener) => { listeners.onInstalled = listener; } },
+      onMessage: { addListener: (listener) => { listeners.onMessage = listener; } },
+      onStartup: { addListener: (listener) => { listeners.onStartup = listener; } },
+    },
+    storage: {
+      sync: {
+        get: async () => ({ siteSettings }),
+        set: async ({ siteSettings: updates }) => {
+          siteSettings = updates;
+          events.push("storage");
+        },
+      },
+    },
+    tabs: {
+      get: async () => ({ id: 7, url: "https://duck.ai/" }),
+      onActivated: { addListener: (listener) => { listeners.onActivated = listener; } },
+      onUpdated: { addListener: (listener) => { listeners.onUpdated = listener; } },
+      query: async () => [{ id: 7, url: "https://duck.ai/" }],
+    },
+  };
 
-    globalThis.chrome = {
-        action: {
-            disable: async () => { },
-            enable: async () => { },
-            setIcon: async () => events.push("icon"),
-        },
-        permissions: {
-            onAdded: { addListener: (listener) => { listeners.onAdded = listener; } },
-            onRemoved: { addListener: (listener) => { listeners.onRemoved = listener; } },
-        },
-        runtime: {
-            id: "test-extension",
-            onInstalled: { addListener: (listener) => { listeners.onInstalled = listener; } },
-            onMessage: { addListener: (listener) => { listeners.onMessage = listener; } },
-            onStartup: { addListener: (listener) => { listeners.onStartup = listener; } },
-        },
-        storage: {
-            sync: {
-                get: async () => ({}),
-                set: async () => { },
-            },
-        },
-        tabs: {
-            get: async () => ({ id: 7, url: "https://duck.ai/" }),
-            onActivated: { addListener: (listener) => { listeners.onActivated = listener; } },
-            onUpdated: { addListener: (listener) => { listeners.onUpdated = listener; } },
-            query: async () => [{ id: 7, url: "https://duck.ai/" }],
-        },
-    };
-
-    const configsUrl = toDataUrl(`
+  const configsUrl = toDataUrl(`
     export const SITE_CONFIGS = [{ hostname: "duck.ai", matchPatterns: ["https://duck.ai/*"], optional: true }];
     export const SUPPORTED_SITES = ["duck.ai"];
     export const extractHostname = (url) => new URL(url).hostname;
   `);
-    const siteSyncUrl = toDataUrl(`
-    export const ensureActionRules = (...args) => globalThis.__serviceWorkerDeps.ensureActionRules(...args);
+  const siteSyncUrl = toDataUrl(`
     export const syncOptionalContentScripts = (...args) => globalThis.__serviceWorkerDeps.syncOptionalContentScripts(...args);
     export const injectIntoOpenTabs = (...args) => globalThis.__serviceWorkerDeps.injectIntoOpenTabs(...args);
   `);
-    const newSitesUrl = toDataUrl(`
+  const newSitesUrl = toDataUrl(`
     export const announceNewSites = (...args) => globalThis.__serviceWorkerDeps.announceNewSites(...args);
   `);
-    const source = fs.readFileSync(serviceWorkerPath, "utf8")
-        .replace("./constants/site-configs.js", configsUrl)
-        .replace("./shared/site-sync.js", siteSyncUrl)
-        .replace("./shared/new-sites.js", newSitesUrl)
-        .concat(`\n// ${Math.random()}\n`);
+  const source = fs.readFileSync(serviceWorkerPath, "utf8")
+    .replace("./constants/site-configs.js", configsUrl)
+    .replace("./shared/site-sync.js", siteSyncUrl)
+    .replace("./shared/new-sites.js", newSitesUrl)
+    .concat(`\n// ${Math.random()}\n`);
 
-    await import(toDataUrl(source));
-    return { events, listeners };
+  await import(toDataUrl(source));
+  return { events, iconCalls, listeners };
 }
 
 function flushPromises() {
-    return new Promise((resolve) => setImmediate(resolve));
+  return new Promise((resolve) => setImmediate(resolve));
 }
 
-test("権限付与時はルール更新を待ってからタブのアイコンを更新する", async () => {
-    const deps = {
-        ensureActionRules: async () => { },
-        syncOptionalContentScripts: async () => { },
-        injectIntoOpenTabs: async () => { },
-        announceNewSites: async () => { },
+test("newly granted site scripts are synchronized before existing tabs are injected", async () => {
+  const deps = {
+    syncOptionalContentScripts: async () => {},
+    injectIntoOpenTabs: async () => {},
+    announceNewSites: async () => {},
+  };
+  const { events, listeners } = await loadServiceWorker(deps);
+
+  let finishSync;
+  deps.syncOptionalContentScripts = () => new Promise((resolve) => {
+    finishSync = () => {
+      events.push("scripts");
+      resolve();
     };
-    const { events, listeners } = await loadServiceWorker(deps);
+  });
+  deps.injectIntoOpenTabs = async () => events.push("inject");
 
-    let finishRules;
-    deps.ensureActionRules = () => new Promise((resolve) => {
-        finishRules = () => {
-            events.push("rules");
-            resolve();
-        };
-    });
-    deps.syncOptionalContentScripts = async () => events.push("scripts");
-    deps.injectIntoOpenTabs = async () => events.push("inject");
+  listeners.onAdded({ origins: ["https://duck.ai/*"] });
+  await flushPromises();
+  assert.deepEqual(events, []);
 
-    listeners.onAdded({ origins: ["https://duck.ai/*"] });
-    await flushPromises();
-    assert.deepEqual(events, ["scripts"]);
+  finishSync();
+  await flushPromises();
+  await flushPromises();
+  assert.deepEqual(events, ["scripts", "inject", "icon", "enable"]);
+});
 
-    finishRules();
-    await flushPromises();
-    await flushPromises();
-    assert.deepEqual(events, ["scripts", "rules", "inject", "icon"]);
+test("site setting updates refresh icons through the service worker", async () => {
+  const deps = {
+    syncOptionalContentScripts: async () => {},
+    injectIntoOpenTabs: async () => {},
+    announceNewSites: async () => {},
+  };
+  const { events, iconCalls, listeners } = await loadServiceWorker(deps);
+  let response;
+
+  const keepChannelOpen = listeners.onMessage(
+    { type: "update-site-settings", updates: { "duck.ai": false } },
+    { id: "test-extension" },
+    (value) => { response = value; }
+  );
+  assert.equal(keepChannelOpen, true);
+
+  await flushPromises();
+  await flushPromises();
+  await flushPromises();
+  assert.deepEqual(response, { ok: true });
+  assert.deepEqual(events, ["storage", "icon", "enable"]);
+  assert.deepEqual(iconCalls, [{ tabId: 7, path: "icon/disabled.png" }]);
 });

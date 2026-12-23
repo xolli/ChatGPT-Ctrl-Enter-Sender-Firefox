@@ -1,5 +1,5 @@
 import { SUPPORTED_SITES, SITE_CONFIGS, extractHostname } from "./constants/site-configs.js";
-import { ensureActionRules, syncOptionalContentScripts, injectIntoOpenTabs } from "./shared/site-sync.js";
+import { syncOptionalContentScripts, injectIntoOpenTabs } from "./shared/site-sync.js";
 import { announceNewSites } from "./shared/new-sites.js";
 
 // ── Serialized site-setting updates ─────────────────────────────────────────
@@ -27,13 +27,9 @@ function validateSiteSettingUpdates(updates) {
   return Object.fromEntries(entries);
 }
 
-// Both operations are idempotent, so run them on every service worker start
-// rather than relying on onInstalled/onStartup (which don't cover all the
-// ways rules and registrations can get out of sync, e.g. unpacked loads).
-chrome.action.disable();
-ensureActionRules();
-syncOptionalContentScripts();
-announceNewSites();
+// Sync idempotently at startup so optional scripts recover after updates.
+syncOptionalContentScripts().catch((error) => console.error("Could not sync optional-site scripts:", error));
+announceNewSites().catch((error) => console.error("Could not announce new sites:", error));
 
 chrome.runtime.onInstalled.addListener((details) => {
   // Tabs opened before the install would otherwise need a reload
@@ -46,19 +42,19 @@ chrome.runtime.onInstalled.addListener((details) => {
 // they then run without a content script until the user reloads them
 chrome.runtime.onStartup.addListener(() => injectIntoOpenTabs(SITE_CONFIGS));
 
-// Covers grants/revocations from the popup, the options page, and the
-// site-access controls in chrome://extensions.
+// Covers grants/revocations from the popup, options page, and about:addons.
 chrome.permissions.onAdded.addListener((permissions) => {
   const origins = permissions.origins ?? [];
   const granted = SITE_CONFIGS.filter((config) => config.matchPatterns.some((p) => origins.includes(p)));
-  // Wait until the ungranted icon rule is gone before painting the tab icon
-  Promise.allSettled([ensureActionRules(), syncOptionalContentScripts()])
+  // Register scripts before injecting them into already-open tabs.
+  syncOptionalContentScripts()
     .then(() => injectIntoOpenTabs(granted))
     .then(() => refreshActionIcons(granted))
-    .catch(() => { });
+    .catch((error) => console.error("Could not enable newly granted sites:", error));
 });
 chrome.permissions.onRemoved.addListener(() => {
-  Promise.allSettled([ensureActionRules(), syncOptionalContentScripts()]);
+  syncOptionalContentScripts()
+    .catch((error) => console.error("Could not remove revoked site scripts:", error));
 });
 
 // Lets the popup/options page keep working when they are not the ones syncing.
@@ -73,7 +69,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     updateSiteSettings(updates).then(
-      () => sendResponse({ ok: true }),
+      async () => {
+        const configs = SITE_CONFIGS.filter((config) => Object.hasOwn(updates, config.hostname));
+        try {
+          await refreshActionIcons(configs);
+        } catch (error) {
+          console.error("Could not refresh toolbar icons after updating site settings:", error);
+        }
+        sendResponse({ ok: true });
+      },
       (error) => sendResponse({ ok: false, error: String(error) })
     );
     return true;
@@ -83,9 +87,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 // ── Per-tab icon state on supported sites ────────────────────────────────────
 
 async function applyActionIcon(tabId, url) {
-  // url is unavailable on sites we have no host permission for (e.g. optional
-  // sites not yet granted); leave those to declarativeContent
-  if (!url) return;
+  // Keep the popup available so the user can grant an optional site's access.
+  if (!url) {
+    await chrome.action.enable(tabId);
+    return;
+  }
 
   const hostname = extractHostname(url);
   const config = SITE_CONFIGS.find((c) => c.hostname === hostname);
@@ -106,24 +112,28 @@ async function refreshActionIcons(configs) {
     try {
       tabs = await chrome.tabs.query({ url: config.matchPatterns });
     } catch (error) {
+      console.error(`Could not query tabs for ${config.hostname}:`, error);
       continue;
     }
     for (const tab of tabs) {
-      await applyActionIcon(tab.id, tab.url).catch(() => { });
+      try {
+        await applyActionIcon(tab.id, tab.url);
+      } catch (error) {
+        console.error(`Could not update the toolbar icon for ${config.hostname}:`, error);
+      }
     }
   }
 }
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (changeInfo.status !== "complete" && !changeInfo.url) return;
-  applyActionIcon(tabId, tab.url).catch(() => { });
+  applyActionIcon(tabId, tab.url).catch((error) => console.error("Could not update the toolbar icon:", error));
 });
 
 // A navigation clears the tab's icon, and a tab that was discarded, frozen or
 // restored while the worker was asleep can come back without one
 chrome.tabs.onActivated.addListener(({ tabId }) => {
-  chrome.tabs
-    .get(tabId)
+  chrome.tabs.get(tabId)
     .then((tab) => applyActionIcon(tabId, tab.url))
-    .catch(() => { });
+    .catch((error) => console.error("Could not refresh the active-tab icon:", error));
 });

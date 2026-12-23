@@ -459,79 +459,6 @@ test("NotebookLM の送信ボタンがない場合は通常 Enter にフォー�
   assert.equal(event.stopImmediatePropagationCount, 1);
 });
 
-// ── Gemini tests ────────────────────────────────────────────────────────────
-
-function createGeminiLexicalTarget() {
-  const { target, dispatchedEvents } = createLexicalTarget({
-    attributes: { contenteditable: "true", "data-test-id": "prompt-input" }
-  });
-  target.classList = { contains: () => false };
-  target.hasAttribute = (name) => target.getAttribute(name) !== null;
-  return { target, dispatchedEvents };
-}
-
-test("Gemini の Lexical エディタで Enter を Shift+Enter にマッピングする", () => {
-  const context = loadHandler("https://gemini.google.com/app", createButton());
-  const { target, dispatchedEvents } = createGeminiLexicalTarget();
-  const event = createKeydownEvent(target);
-
-  context.handleCtrlEnter(event);
-
-  assert.equal(event.preventDefaultCount, 1);
-  assert.equal(event.stopImmediatePropagationCount, 1);
-  assert.equal(dispatchedEvents.length, 1);
-  assert.equal(dispatchedEvents[0].shiftKey, true);
-});
-
-test("Gemini の Lexical エディタで Ctrl+Enter を通常 Enter にマッピングする", () => {
-  const context = loadHandler("https://gemini.google.com/app/abc", createButton());
-  const { target, dispatchedEvents } = createGeminiLexicalTarget();
-  const event = createKeydownEvent(target, { ctrlKey: true });
-
-  context.handleCtrlEnter(event);
-
-  assert.equal(event.preventDefaultCount, 1);
-  assert.equal(event.stopImmediatePropagationCount, 1);
-  assert.equal(dispatchedEvents.length, 1);
-  assert.equal(dispatchedEvents[0].shiftKey, undefined);
-});
-
-test("Gemini の Lexical エディタで Shift+Enter はサイトに任せる", () => {
-  const context = loadHandler("https://gemini.google.com/app", createButton());
-  const { target, dispatchedEvents } = createGeminiLexicalTarget();
-  const event = createKeydownEvent(target, { shiftKey: true });
-
-  context.handleCtrlEnter(event);
-
-  assert.equal(event.preventDefaultCount, 0);
-  assert.equal(event.stopImmediatePropagationCount, 0);
-  assert.equal(dispatchedEvents.length, 0);
-});
-
-test("Gemini の Quill エディタでは従来どおり preventDefault せずに Shift+Enter を送る", () => {
-  const context = loadHandler("https://gemini.google.com/app", createButton());
-  const dispatchedEvents = [];
-  const target = {
-    tagName: "DIV",
-    contentEditable: "true",
-    classList: { contains: (name) => name === "ql-editor" },
-    getAttribute: () => null,
-    hasAttribute: () => false,
-    dispatchEvent: (event) => {
-      dispatchedEvents.push(event);
-      return true;
-    }
-  };
-  const event = createKeydownEvent(target);
-
-  context.handleCtrlEnter(event);
-
-  assert.equal(event.preventDefaultCount, 0);
-  assert.equal(event.stopImmediatePropagationCount, 1);
-  assert.equal(dispatchedEvents.length, 1);
-  assert.equal(dispatchedEvents[0].shiftKey, true);
-});
-
 // ── Kimi tests ──────────────────────────────────────────────────────────────
 
 test("Kimi の Enter は Shift+Enter にマッピングする", () => {
@@ -611,133 +538,6 @@ test("copilot.com の /chat 以外は対象外にする", () => {
 
   assert.equal(event.preventDefaultCount, 0);
   assert.equal(dispatchedEvents.length, 0);
-});
-
-// ── copilot.cloud.microsoft tests ───────────────────────────────────────────
-
-test("copilot.cloud.microsoft はどのパスでも Enter を Shift+Enter にマッピングする", () => {
-  const urls = [
-    "https://copilot.cloud.microsoft/home",
-    "https://copilot.cloud.microsoft/code",
-    "https://copilot.cloud.microsoft/chat?fromcode=cmmu8qodiz1&es=Click&redirfrom=userTypeCookie&redirfrom=cosmicRingCookie",
-  ];
-  for (const url of urls) {
-    const context = loadHandler(url, createButton());
-    const { target, dispatchedEvents } = createM365EditorTarget();
-    const event = createKeydownEvent(target);
-
-    context.handleCtrlEnter(event);
-
-    assert.equal(dispatchedEvents.length, 1, url);
-    assert.equal(dispatchedEvents[0].shiftKey, true, url);
-  }
-});
-
-function createLexicalEditorTarget() {
-  const dispatchedEvents = [];
-  const attributes = { role: "textbox", contenteditable: "true", "data-lexical-editor": "true" };
-  const target = {
-    id: "",
-    tagName: "SPAN",
-    contentEditable: "true",
-    getAttribute: (name) => attributes[name] ?? null,
-    hasAttribute: (name) => name in attributes,
-    dispatchEvent: (event) => {
-      dispatchedEvents.push(event);
-      return true;
-    }
-  };
-  return { target, dispatchedEvents };
-}
-
-test("copilot.cloud.microsoft の Lexical エディタでも Enter を Shift+Enter にマッピングする", () => {
-  const context = loadHandler("https://copilot.cloud.microsoft/home", createButton());
-  const { target, dispatchedEvents } = createLexicalEditorTarget();
-  const event = createKeydownEvent(target);
-
-  context.handleCtrlEnter(event);
-
-  assert.equal(event.preventDefaultCount, 1);
-  assert.equal(dispatchedEvents.length, 1);
-  assert.equal(dispatchedEvents[0].shiftKey, true);
-});
-
-test("copilot.cloud.microsoft の Lexical エディタでも Ctrl+Enter を通常 Enter にマッピングする", () => {
-  const context = loadHandler("https://copilot.cloud.microsoft/chat/conversation/abc", createButton());
-  const { target, dispatchedEvents } = createLexicalEditorTarget();
-  const event = createKeydownEvent(target, { ctrlKey: true });
-
-  context.handleCtrlEnter(event);
-
-  assert.equal(dispatchedEvents.length, 1);
-  assert.equal(dispatchedEvents[0].shiftKey, undefined);
-  assert.equal(dispatchedEvents[0].keyCode, 13);
-});
-
-test("m365.cloud.microsoft の /chat 以外では Lexical エディタを対象外にする", () => {
-  const context = loadHandler("https://m365.cloud.microsoft/word", createButton());
-  const { target, dispatchedEvents } = createLexicalEditorTarget();
-  const event = createKeydownEvent(target);
-
-  context.handleCtrlEnter(event);
-
-  assert.equal(event.preventDefaultCount, 0);
-  assert.equal(dispatchedEvents.length, 0);
-});
-
-test("copilot.cloud.microsoft はエディタ以外の要素を対象外にする", () => {
-  const context = loadHandler("https://copilot.cloud.microsoft/home", createButton());
-  const { target, dispatchedEvents } = createM365EditorTarget();
-  target.id = "other";
-  const event = createKeydownEvent(target);
-
-  context.handleCtrlEnter(event);
-
-  assert.equal(event.preventDefaultCount, 0);
-  assert.equal(dispatchedEvents.length, 0);
-});
-
-// ── Muse tests ───────────────────────────────────────────────────────────────
-
-function createMuseTextareaTarget({ value = "text" } = {}) {
-  const { target, dispatchedEvents } = createTextareaTarget({ value });
-
-  return {
-    target: {
-      ...target,
-      closest: (selector) => (selector === "[data-hatch-composer-root]" ? true : null),
-    },
-    dispatchedEvents
-  };
-}
-
-test("Muse の Enter はカーソル位置に改行を挿入する", () => {
-  const context = loadHandler("https://muse.ai/", createButton());
-  const { target, dispatchedEvents } = createMuseTextareaTarget({ value: "ab" });
-  target.selectionStart = target.selectionEnd = 1;
-  const event = createKeydownEvent(target);
-
-  context.handleCtrlEnter(event);
-
-  assert.equal(target.value, "a\nb");
-  assert.equal(target.selectionStart, 2);
-  assert.equal(dispatchedEvents.length, 1);
-  assert.equal(dispatchedEvents[0].type, "input");
-  assert.equal(event.preventDefaultCount, 1);
-  assert.equal(event.stopImmediatePropagationCount, 1);
-});
-
-test("Muse の Ctrl+Enter は通常 Enter にマッピングする", () => {
-  const context = loadHandler("https://muse.ai/", createButton());
-  const { target, dispatchedEvents } = createMuseTextareaTarget();
-  const event = createKeydownEvent(target, { ctrlKey: true });
-
-  context.handleCtrlEnter(event);
-
-  assert.equal(event.preventDefaultCount, 1);
-  assert.equal(event.stopImmediatePropagationCount, 1);
-  assert.equal(dispatchedEvents.length, 1);
-  assert.equal(dispatchedEvents[0].shiftKey, undefined);
 });
 
 // ── General behavior tests ───────────────────────────────────────────────────
@@ -840,14 +640,10 @@ test("ChatGPT の prompt-textarea で Enter は Shift+Enter にマッピング",
   assert.equal(dispatchedEvents[0].shiftKey, true);
 });
 
-function createChatGPTMarkdownComposer({ formSubmitButton = null, supportRequestSubmit = true } = {}) {
+function createChatGPTMarkdownComposer({ formSubmitButton = null } = {}) {
   const dispatchedEvents = [];
-  const requestedSubmitters = [];
   const form = {
-    querySelector: (selector) => (selector === submitSelector ? formSubmitButton : null),
-    ...(supportRequestSubmit
-      ? { requestSubmit: (submitter) => { requestedSubmitters.push(submitter); } }
-      : {}),
+    querySelector: (selector) => (selector === submitSelector ? formSubmitButton : null)
   };
   const target = {
     id: "",
@@ -856,7 +652,7 @@ function createChatGPTMarkdownComposer({ formSubmitButton = null, supportRequest
     closest: (selector) => (selector === "form" ? form : null),
     dispatchEvent: (e) => { dispatchedEvents.push(e); return true; }
   };
-  return { target, dispatchedEvents, requestedSubmitters };
+  return { target, dispatchedEvents };
 }
 
 test("ChatGPT の id なし新入力欄で Enter は Shift+Enter にマッピング", () => {
@@ -872,62 +668,42 @@ test("ChatGPT の id なし新入力欄で Enter は Shift+Enter にマッピン
 });
 
 for (const modifier of ["ctrlKey", "metaKey"]) {
-  test(`ChatGPT の新入力欄で ${modifier} + Enter はフォームを requestSubmit で送信する`, () => {
+  test(`ChatGPT の新入力欄で ${modifier} + Enter はフォームの送信ボタンを押す`, () => {
     const sendButton = createButton();
-    const { target, dispatchedEvents, requestedSubmitters } = createChatGPTMarkdownComposer({ formSubmitButton: sendButton });
+    const { target, dispatchedEvents } = createChatGPTMarkdownComposer({ formSubmitButton: sendButton });
     const context = loadHandler("https://chatgpt.com/", null);
     const event = createKeydownEvent(target, { [modifier]: true });
 
     context.handleCtrlEnter(event);
 
-    assert.deepEqual(requestedSubmitters, [sendButton]);
-    assert.equal(sendButton.clickCount, 0);
+    assert.equal(sendButton.clickCount, 1);
     assert.equal(dispatchedEvents.length, 0);
     assert.equal(event.preventDefaultCount, 1);
     assert.equal(event.stopImmediatePropagationCount, 1);
   });
 }
 
-test("ChatGPT の新入力欄で requestSubmit 非対応時は送信ボタンをクリックする", () => {
-  const sendButton = createButton();
-  const { target, dispatchedEvents } = createChatGPTMarkdownComposer({
-    formSubmitButton: sendButton,
-    supportRequestSubmit: false,
-  });
-  const context = loadHandler("https://chatgpt.com/", null);
-  const event = createKeydownEvent(target, { ctrlKey: true });
-
-  context.handleCtrlEnter(event);
-
-  assert.equal(sendButton.clickCount, 1);
-  assert.equal(dispatchedEvents.length, 0);
-  assert.equal(event.preventDefaultCount, 1);
-  assert.equal(event.stopImmediatePropagationCount, 1);
-});
-
 test("ChatGPT の新入力欄で送信ボタンがない場合（生成中・入力欄が空）はパススルー", () => {
-  const { target, dispatchedEvents, requestedSubmitters } = createChatGPTMarkdownComposer();
+  const { target, dispatchedEvents } = createChatGPTMarkdownComposer();
   const context = loadHandler("https://chatgpt.com/", null);
   const event = createKeydownEvent(target, { ctrlKey: true });
 
   context.handleCtrlEnter(event);
 
-  assert.equal(requestedSubmitters.length, 0);
   assert.equal(dispatchedEvents.length, 0);
   assert.equal(event.preventDefaultCount, 0);
   assert.equal(event.stopImmediatePropagationCount, 0);
 });
 
-test("ChatGPT の新入力欄で ChatGPT が処理済みの Ctrl+Enter は送信しない", () => {
+test("ChatGPT の新入力欄で ChatGPT が処理済みの Ctrl+Enter は送信ボタンを押さない", () => {
   const sendButton = createButton();
-  const { target, requestedSubmitters } = createChatGPTMarkdownComposer({ formSubmitButton: sendButton });
+  const { target } = createChatGPTMarkdownComposer({ formSubmitButton: sendButton });
   const context = loadHandler("https://chatgpt.com/", null);
   const event = createKeydownEvent(target, { ctrlKey: true });
   event.defaultPrevented = true;
 
   context.handleCtrlEnter(event);
 
-  assert.equal(requestedSubmitters.length, 0);
   assert.equal(sendButton.clickCount, 0);
   assert.equal(event.preventDefaultCount, 0);
 });

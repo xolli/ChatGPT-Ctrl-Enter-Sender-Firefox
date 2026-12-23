@@ -1,16 +1,14 @@
 ---
 name: Issue report
-about: Create a report to help us improve ChatGPT-Ctrl-Enter-Sender
+about: Create a report to help us improve ChatGPT-Ctrl-Enter-Sender (Firefox)
 title: ''
 labels: ''
 assignees: ''
 
 ---
 
-<!--
-For Firefox users: The Firefox version of this extension is no longer supported. Firefox-related issues will be closed.
-See https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender/issues/137
--->
+> Please provide us with the following information:
+> ---------------------------------------------------------------
 
 ### This issue is a: (mark with an x)
 - [ ] bug report -> please search issues before submitting
