@@ -1,9 +1,9 @@
 {
     "appName": {
-        "message": "ChatGPT Ctrl+Enter Sender (Fork)"
+        "message": "Chat AI Ctrl+Enter Sender"
     },
     "appDesc": {
-        "message": "Send messages with 'Ctrl+Enter' on ChatGPT and other AI chats in Firefox."
+        "message": "Use 'Ctrl+Enter' for sending messages in AI chat services like ChatGPT. Prevents accidental sends and allows line breaks with Enter."
     },
     "enableOnSite": {
         "message": "Enable on this site"

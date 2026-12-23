@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an enhancement for ChatGPT-Ctrl-Enter-Sender (Firefox)
+about: Suggest an enhancement for ChatGPT-Ctrl-Enter-Sender
 title: 'Feature Request: '
 labels: enhancement
 assignees: ''
@@ -9,7 +9,7 @@ assignees: ''
 
 <!--
 New site support requests: Please read CONTRIBUTING.md before submitting. We only consider major AI chat services with tens of millions of monthly visits.
-See https://github.com/xolli/ChatGPT-Ctrl-Enter-Sender-Firefox/blob/master/CONTRIBUTING.md#new-site-requests
+See https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender/blob/main/CONTRIBUTING.md#new-site-requests
 -->
 
 ### Is your feature request related to a problem? Please describe.

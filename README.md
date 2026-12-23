@@ -1,7 +1,6 @@
-# ChatGPT Ctrl+Enter Sender (Firefox)
+# ChatGPT Ctrl+Enter Sender
 
-> **Note:** This is a fork of [masachika-kamada/ChatGPT-Ctrl-Enter-Sender](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender). 
-> The original repository discontinued Firefox support, so this fork was created to maintain compatibility with Firefox via Manifest V3.
+English | [日本語](README_JA.md) | [简体中文](README_CH.md)
 
 ## Overview
 
@@ -10,12 +9,11 @@
 
 ## Browser Support
 
-For Chromium-based browsers, see [masachika-kamada/ChatGPT-Ctrl-Enter-Sender](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender).
+### Chromium-based Browsers (e.g. Chrome, Edge, Brave, etc.)
+[Chat AI Ctrl+Enter Sender - Chrome Web Store](https://chromewebstore.google.com/detail/chat-ai-ctrl+enter-sender/gbncgdhklmnckojlibfhdadpfbcdbnch)
 
 ### Firefox
-Install it from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/chatgpt-ctrl-enter-sender-fork/).
-
-You can download the latest `.xpi` release for Firefox from the [Releases page](https://github.com/xolli/ChatGPT-Ctrl-Enter-Sender-Firefox/releases).
+No longer supported. The [last build](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender/tree/firefox) is kept as-is and may stop working. See [#137](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender/issues/137).
 
 ## Features
 
@@ -31,6 +29,7 @@ You can use this extension on the following pages:
 * <https://copilot.microsoft.com>
 * <https://copilot.com/chat> (opt-in)
 * <https://m365.cloud.microsoft/chat>
+* <https://copilot.cloud.microsoft> (opt-in)
 * <https://chat.deepseek.com>
 * <https://grok.com>
 * <https://www.perplexity.ai>
@@ -44,6 +43,7 @@ You can use this extension on the following pages:
 * <https://www.genspark.ai> (opt-in)
 * <https://duck.ai> (opt-in)
 * <https://manus.im> (opt-in)
+* <https://muse.ai> (opt-in)
 
 *Opt-in sites request access only when you choose to enable them. This prevents an update from disabling the extension when support needs a new hostname. Open the site, click the extension icon, and press "Enable on this site" once. After the first installation, the settings page opens once to introduce these sites.*
 
@@ -58,11 +58,10 @@ If you encounter any issues, we recommend disabling these extensions temporarily
 
 * [WebChatGPT](https://chrome.google.com/webstore/detail/webchatgpt-chatgpt-with-i/lpfemeioodjbpieminkklglpmhlngfcn)
 
-## Testing
+### Microsoft Edge Limitation
 
-The integration and live-site suites run in Firefox through WebdriverIO. Install Firefox and dependencies with `npm ci`, then run `npm test`. Use `npm run login` to sign in to sites before `npm run test:behavior`; login sessions are saved in `test-user-data/`. Live tests open real sites and may submit messages.
-
-You may need to set `FIREFOX_BINARY` env variable!
+This extension has been confirmed not to work on Microsoft domains such as `copilot.microsoft.com` and `m365.cloud.microsoft` when using Microsoft Edge (as of July 2026).<br>
+If you experience this issue, please try using Chrome or another Chromium-based browser.
 
 ## Sponsors
 

@@ -1,4 +1,4 @@
-# ChatGPT Ctrl+Enter Sender (Firefox)
+# ChatGPT Ctrl+Enter Sender
 
 [English](README.md) | [日本語](README_JA.md) | 简体中文
 
@@ -10,12 +10,10 @@
 ## 浏览器支持
 
 ### 基于Chromium的浏览器 (例如：Chrome、Edge、Brave 等等)
-Chromium 版本请参阅[此处](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender)。
+[Chat AI Ctrl+Enter Sender - Chrome 网上应用店](https://chromewebstore.google.com/detail/chat-ai-ctrl+enter-sender/gbncgdhklmnckojlibfhdadpfbcdbnch)
 
 ### Firefox
-[从 Firefox 附加组件商店](https://addons.mozilla.org/en-US/firefox/addon/chatgpt-ctrl-enter-sender-fork/)安装。
-
-可从[最新的 XPI 发布页](https://github.com/xolli/ChatGPT-Ctrl-Enter-Sender-Firefox/releases)下载。
+已停止支持。[最后一个版本](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender/tree/firefox)按现状保留，可能会停止工作。详情请参阅 [#137](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender/issues/137)。
 
 ## 功能
 
@@ -31,6 +29,7 @@ Chromium 版本请参阅[此处](https://github.com/masachika-kamada/ChatGPT-Ctr
 * <https://copilot.microsoft.com>
 * <https://copilot.com/chat> (opt-in)
 * <https://m365.cloud.microsoft/chat>
+* <https://copilot.cloud.microsoft> (opt-in)
 * <https://chat.deepseek.com>
 * <https://grok.com>
 * <https://www.perplexity.ai>
@@ -44,6 +43,7 @@ Chromium 版本请参阅[此处](https://github.com/masachika-kamada/ChatGPT-Ctr
 * <https://www.genspark.ai> (opt-in)
 * <https://duck.ai> (opt-in)
 * <https://manus.im> (opt-in)
+* <https://muse.ai> (opt-in)
 
 *可选站点仅在您选择启用时请求访问权限。这可防止因支持新主机名而导致扩展在更新后被停用。打开站点，点击扩展图标，然后按一次 "Enable on this site"。首次安装后，设置页面会打开一次以介绍这些站点。*
 
@@ -57,6 +57,11 @@ Chromium 版本请参阅[此处](https://github.com/masachika-kamada/ChatGPT-Ctr
 如果您遇到任何问题，我们建议您暂时禁用这些扩展，看看问题是否得到解决。
 
 * [WebChatGPT](https://chrome.google.com/webstore/detail/webchatgpt-chatgpt-with-i/lpfemeioodjbpieminkklglpmhlngfcn)
+
+### Microsoft Edge 的限制
+
+已确认在 Microsoft Edge 中，本扩展在 `copilot.microsoft.com` 和 `m365.cloud.microsoft` 等 Microsoft 域名上无法正常工作（截至2026年7月）。<br>
+如遇到此问题，请尝试使用 Chrome 或其他基于 Chromium 的浏览器。
 
 ## 赞助者
 

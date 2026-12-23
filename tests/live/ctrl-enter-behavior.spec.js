@@ -1,64 +1,87 @@
 /**
- * Live-site checks for Enter/newline and Ctrl+Enter/submission behavior.
- * Run `npm run login` first for the sites that require an account.
+ * Ctrl+Enter behavior tests.
+ *
+ * For each site, verifies:
+ *   1. Enter alone → inserts a newline (does NOT submit)
+ *   2. Ctrl+Enter → submits the message
+ *
+ * Verification:
+ *   - Enter: text content grows (newline) or stays (not cleared)
+ *   - Ctrl+Enter: input cleared / response appears / loading indicator / stop button
+ *
+ * Auth-required sites are skipped if input is not found.
+ * Run "node tests/login-helper.js" first to log in.
  */
-const path = require("node:path");
-const { expect } = require("@wdio/globals");
-const { pressCtrlEnter, setupExtension } = require("../wdio-helpers");
+const { test } = require("./fixtures");
+const { expect } = require("@playwright/test");
 const { SITES } = require("./site-definitions");
 
 const TEST_TEXT = "test_ctrl_enter_extension";
 const NEWLINE_TEST_TEXT = "line1";
 
-setupExtension();
-
-async function openSiteInput(site) {
-  await browser.newWindow("about:blank", { type: "tab" });
-  await browser.url(site.url);
-  await browser.pause(site.requiresAuth ? 5000 : 3000);
-  const input = await $(site.inputSelector);
-  return (await input.isExisting()) ? input : null;
-}
-
-async function typeIntoInput(input, text) {
+/** Type text into an input element. */
+async function typeIntoInput(page, selector, text) {
+  const input = await page.waitForSelector(selector, { timeout: 10000 });
   await input.click();
-  await browser.pause(300);
-  await input.addValue(text);
-  await browser.pause(300);
+  await page.waitForTimeout(300);
+  await page.keyboard.type(text, { delay: 50 });
+  await page.waitForTimeout(300);
+  return input;
 }
 
-async function getInputContent(selector, inputType) {
-  return browser.execute((inputSelector, type) => {
-    const element = document.querySelector(inputSelector);
-    if (!element) return "";
-    if (type === "contenteditable") return element.innerText || element.textContent || "";
-    return element.value || element.innerText || "";
-  }, selector, inputType);
+/** Get the text content from an input element. */
+async function getInputContent(page, selector, inputType) {
+  const input = await page.$(selector);
+  if (!input) return "";
+  if (inputType === "contenteditable") {
+    return await input.evaluate((el) => el.innerText || el.textContent || "");
+  }
+  return await input.evaluate((el) => el.value || el.innerText || "");
 }
 
-async function detectSubmission(site, inputContent) {
-  await browser.pause(3000);
-  const contentAfter = await getInputContent(site.inputSelector, site.inputType);
-  const inputCleared = contentAfter.trim() === "" && inputContent.trim() !== "";
-  const textInPage = await browser.execute((searchText) =>
-    (document.body.innerText || "").split(searchText).length - 1, inputContent.trim());
+/** Count lines in text. */
+function countLines(text) {
+  return text ? text.split("\n").length : 0;
+}
+
+/**
+ * Detect message submission via multiple signals:
+ *   1. Input field was cleared
+ *   2. The typed text appears elsewhere (chat bubble)
+ *   3. Loading/spinner indicator appeared
+ *   4. Stop/cancel button appeared
+ */
+async function detectSubmission(page, selector, inputType, textBefore) {
+  await page.waitForTimeout(3000);
+  const contentAfter = await getInputContent(page, selector, inputType);
+
+  const inputCleared = contentAfter.trim() === "" && textBefore.trim() !== "";
+
+  const textInPage = await page.evaluate((searchText) => {
+    return (document.body.innerText || "").split(searchText).length - 1;
+  }, textBefore.trim());
   const textEchoed = textInPage >= 2 || (inputCleared && textInPage >= 1);
+
   const loadingSelectors = [
     '[class*="loading"]', '[class*="spinner"]', '[class*="typing"]',
     '[class*="generating"]', '[class*="thinking"]', '[class*="streaming"]',
     '[data-testid*="loading"]', 'svg[class*="animate"]',
   ];
   let hasLoading = false;
-  for (const selector of loadingSelectors) {
-    if (await $(selector).isExisting()) {
-      hasLoading = true;
-      break;
-    }
+  for (const sel of loadingSelectors) {
+    if (await page.$(sel)) { hasLoading = true; break; }
   }
-  const hasStopButton = await $('button[aria-label*="Stop"], button[aria-label*="stop"], button[class*="stop"]').isExisting();
+
+  const hasStopButton = !!(await page.$('button[aria-label*="Stop"], button[aria-label*="stop"], button[class*="stop"]'));
+
   const signals = { inputCleared, textEchoed, hasLoading, hasStopButton };
-  const submitted = Object.values(signals).some(Boolean);
-  const reasons = Object.entries(signals).filter(([, value]) => value).map(([name]) => name);
+  const submitted = inputCleared || textEchoed || hasLoading || hasStopButton;
+
+  const reasons = [];
+  if (inputCleared) reasons.push("input cleared");
+  if (textEchoed) reasons.push("text in chat");
+  if (hasLoading) reasons.push("loading indicator");
+  if (hasStopButton) reasons.push("stop button");
 
   return {
     submitted,
@@ -69,65 +92,151 @@ async function detectSubmission(site, inputContent) {
   };
 }
 
-function screenshotPath(siteName, suffix) {
-  return path.resolve(__dirname, "..", "screenshots", `${siteName.toLowerCase()}-${suffix}.png`);
+/** Navigate to site and try to find the input element. */
+async function findInput(page, site) {
+  await page.goto(site.url, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.waitForTimeout(site.requiresAuth ? 5000 : 3000);
+  return await page.$(site.inputSelector);
 }
 
-function addSiteBehaviorTests(sites, authRequired) {
-  for (const site of sites) {
-    describe(site.name, () => {
-      it("Enter inserts a newline without submitting", async function () {
-        this.timeout(45000);
-        const input = await openSiteInput(site);
-        if (!input) {
-          if (authRequired) {
-            console.log(`  ⏭️ ${site.name}: Skipped — not logged in`);
-            await browser.saveScreenshot(screenshotPath(site.name, "skipped"));
-            this.skip();
-          }
-          throw new Error(`Input not found on ${site.name}`);
-        }
+// ========== PUBLIC SITES ==========
+const publicSites = SITES.filter((s) => !s.requiresAuth);
 
-        await typeIntoInput(input, NEWLINE_TEST_TEXT);
-        const contentBefore = await getInputContent(site.inputSelector, site.inputType);
-        await browser.keys("Enter");
-        await browser.pause(1500);
+test.describe("Ctrl+Enter Behavior — Public Sites", () => {
+  for (const site of publicSites) {
+    test.describe(site.name, () => {
 
-        const contentAfter = await getInputContent(site.inputSelector, site.inputType);
-        await browser.saveScreenshot(screenshotPath(site.name, "enter-result"));
-        const wasSubmitted = contentAfter.trim() === "" && contentBefore.trim() !== "";
+      test("Enter should insert newline, NOT submit", async ({ context }) => {
+        test.setTimeout(45000);
+        const page = await context.newPage();
+        try {
+          const input = await findInput(page, site);
+          if (!input) { test.skip(true, `Input not found on ${site.name}`); return; }
 
-        console.log(`  ${site.name} Enter: "${contentBefore.replace(/\n/g, "\\n")}" → "${contentAfter.replace(/\n/g, "\\n")}"`);
-        expect(wasSubmitted, `Enter should NOT submit on ${site.name}`).toBe(false);
+          await typeIntoInput(page, site.inputSelector, NEWLINE_TEST_TEXT);
+          const contentBefore = await getInputContent(page, site.inputSelector, site.inputType);
+          const linesBefore = countLines(contentBefore);
+
+          await page.keyboard.press("Enter");
+          await page.waitForTimeout(1500);
+
+          const contentAfter = await getInputContent(page, site.inputSelector, site.inputType);
+          const linesAfter = countLines(contentAfter);
+
+          await page.screenshot({ path: `tests/screenshots/${site.name.toLowerCase()}-enter-result.png` });
+
+          const wasSubmitted = contentAfter.trim() === "" && contentBefore.trim() !== "";
+          const newlineInserted = linesAfter > linesBefore || contentAfter.includes("\n");
+
+          console.log(`  ${site.name} Enter:`);
+          console.log(`    Before: "${contentBefore.replace(/\n/g, "\\n")}"`);
+          console.log(`    After:  "${contentAfter.replace(/\n/g, "\\n")}"`);
+          console.log(`    Lines: ${linesBefore} → ${linesAfter}`);
+          console.log(`    ${wasSubmitted ? "❌ Submitted!" : newlineInserted ? "✅ Newline inserted" : "⚠️ No submit, no newline"}`);
+
+          expect(wasSubmitted, `Enter should NOT submit on ${site.name}`).toBe(false);
+        } finally { await page.close(); }
       });
 
-      it("Ctrl+Enter submits the message", async function () {
-        this.timeout(45000);
-        const input = await openSiteInput(site);
-        if (!input) {
-          if (authRequired) this.skip();
-          throw new Error(`Input not found on ${site.name}`);
-        }
+      test("Ctrl+Enter should submit the message", async ({ context }) => {
+        test.setTimeout(45000);
+        const page = await context.newPage();
+        try {
+          const input = await findInput(page, site);
+          if (!input) { test.skip(true, `Input not found on ${site.name}`); return; }
 
-        const uniqueText = `${TEST_TEXT}_${Date.now()}`;
-        await typeIntoInput(input, uniqueText);
-        const contentBefore = await getInputContent(site.inputSelector, site.inputType);
-        await pressCtrlEnter();
-        const result = await detectSubmission(site, contentBefore);
-        await browser.saveScreenshot(screenshotPath(site.name, "ctrl-enter-result"));
+          const uniqueText = `${TEST_TEXT}_${Date.now()}`;
+          await typeIntoInput(page, site.inputSelector, uniqueText);
+          const contentBefore = await getInputContent(page, site.inputSelector, site.inputType);
 
-        console.log(`  ${site.name} Ctrl+Enter: ${result.reason}`);
-        console.log(`    Signals: ${JSON.stringify(result.signals)}`);
-        expect(result.submitted, `Ctrl+Enter should submit on ${site.name}: ${result.reason}`).toBe(true);
+          await page.keyboard.press("Control+Enter");
+          const result = await detectSubmission(page, site.inputSelector, site.inputType, contentBefore);
+
+          await page.screenshot({ path: `tests/screenshots/${site.name.toLowerCase()}-ctrl-enter-result.png` });
+
+          console.log(`  ${site.name} Ctrl+Enter:`);
+          console.log(`    ${result.reason}`);
+          console.log(`    Signals: ${JSON.stringify(result.signals)}`);
+          console.log(`    ${result.submitted ? "✅ Submitted" : "❌ NOT submitted"}`);
+
+          expect(result.submitted, `Ctrl+Enter should submit on ${site.name}: ${result.reason}`).toBe(true);
+        } finally { await page.close(); }
       });
     });
   }
-}
-
-describe("Ctrl+Enter Behavior — Public Sites", () => {
-  addSiteBehaviorTests(SITES.filter((site) => !site.requiresAuth), false);
 });
 
-describe("Ctrl+Enter Behavior — Auth Sites", () => {
-  addSiteBehaviorTests(SITES.filter((site) => site.requiresAuth), true);
+// ========== AUTH-REQUIRED SITES ==========
+const authSites = SITES.filter((s) => s.requiresAuth);
+
+test.describe("Ctrl+Enter Behavior — Auth Sites", () => {
+  for (const site of authSites) {
+    test.describe(site.name, () => {
+
+      test("Enter should insert newline, NOT submit", async ({ context }) => {
+        test.setTimeout(45000);
+        const page = await context.newPage();
+        try {
+          const input = await findInput(page, site);
+          if (!input) {
+            console.log(`  ⏭️ ${site.name}: Skipped — not logged in`);
+            await page.screenshot({ path: `tests/screenshots/${site.name.toLowerCase()}-skipped.png` });
+            test.skip(true, `${site.name}: not logged in — run "node tests/login-helper.js ${site.name}" first`);
+            return;
+          }
+
+          await typeIntoInput(page, site.inputSelector, NEWLINE_TEST_TEXT);
+          const contentBefore = await getInputContent(page, site.inputSelector, site.inputType);
+          const linesBefore = countLines(contentBefore);
+
+          await page.keyboard.press("Enter");
+          await page.waitForTimeout(1500);
+
+          const contentAfter = await getInputContent(page, site.inputSelector, site.inputType);
+          const linesAfter = countLines(contentAfter);
+
+          await page.screenshot({ path: `tests/screenshots/${site.name.toLowerCase()}-enter-result.png` });
+
+          const wasSubmitted = contentAfter.trim() === "" && contentBefore.trim() !== "";
+          const newlineInserted = linesAfter > linesBefore || contentAfter.includes("\n");
+
+          console.log(`  ${site.name} Enter:`);
+          console.log(`    Before: "${contentBefore.replace(/\n/g, "\\n")}"`);
+          console.log(`    After:  "${contentAfter.replace(/\n/g, "\\n")}"`);
+          console.log(`    Lines: ${linesBefore} → ${linesAfter}`);
+          console.log(`    ${wasSubmitted ? "❌ Submitted!" : newlineInserted ? "✅ Newline inserted" : "⚠️ No submit, no newline"}`);
+
+          expect(wasSubmitted, `Enter should NOT submit on ${site.name}`).toBe(false);
+        } finally { await page.close(); }
+      });
+
+      test("Ctrl+Enter should submit the message", async ({ context }) => {
+        test.setTimeout(45000);
+        const page = await context.newPage();
+        try {
+          const input = await findInput(page, site);
+          if (!input) {
+            test.skip(true, `${site.name}: not logged in`);
+            return;
+          }
+
+          const uniqueText = `${TEST_TEXT}_${Date.now()}`;
+          await typeIntoInput(page, site.inputSelector, uniqueText);
+          const contentBefore = await getInputContent(page, site.inputSelector, site.inputType);
+
+          await page.keyboard.press("Control+Enter");
+          const result = await detectSubmission(page, site.inputSelector, site.inputType, contentBefore);
+
+          await page.screenshot({ path: `tests/screenshots/${site.name.toLowerCase()}-ctrl-enter-result.png` });
+
+          console.log(`  ${site.name} Ctrl+Enter:`);
+          console.log(`    ${result.reason}`);
+          console.log(`    Signals: ${JSON.stringify(result.signals)}`);
+          console.log(`    ${result.submitted ? "✅ Submitted" : "❌ NOT submitted"}`);
+
+          expect(result.submitted, `Ctrl+Enter should submit on ${site.name}: ${result.reason}`).toBe(true);
+        } finally { await page.close(); }
+      });
+    });
+  }
 });

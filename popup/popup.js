@@ -1,11 +1,12 @@
-import {extractHostname, SITE_CONFIGS} from "../constants/site-configs.js";
-import {injectIntoOpenTabs, syncOptionalContentScripts, syncSiteRegistrations} from "../shared/site-sync.js";
-import {localizePage} from "../shared/i18n.js";
+import { SITE_CONFIGS, extractHostname } from "../constants/site-configs.js";
+import { syncSiteRegistrations, syncOptionalContentScripts, injectIntoOpenTabs } from "../shared/site-sync.js";
+import { localizePage } from "../shared/i18n.js";
 
 localizePage();
 
-// Repairs optional-site registrations when the background page is stale.
-syncSiteRegistrations().catch((error) => console.error("Could not sync site registrations:", error));
+// Repairs action rules and content-script registrations when the service
+// worker is still running pre-update code (see shared/site-sync.js)
+syncSiteRegistrations();
 
 const toggleSection = document.querySelector("#toggleSection");
 const shortcutHint = document.querySelector("#shortcutHint");
@@ -58,7 +59,9 @@ function showToggle() {
 
   chrome.storage.sync.get("siteSettings", (data) => {
     const siteSettings = data.siteSettings || {};
-    toggleButton.checked = siteSettings[currentConfig.hostname] ?? true;
+    const isEnabled = siteSettings[currentConfig.hostname] ?? true;
+    toggleButton.checked = isEnabled;
+    updateIcon(isEnabled, currentTab.id);
   });
 }
 
@@ -75,6 +78,8 @@ toggleButton.addEventListener("change", () => {
     if (failed) {
       toggleButton.checked = !isEnabled;
       showStatus("Could not save this setting. Please try again.");
+    } else {
+      updateIcon(isEnabled, currentTab.id);
     }
     toggleButton.disabled = false;
   });
@@ -90,6 +95,11 @@ grantButton.addEventListener("click", () => {
       .then(showToggle, () => showStatus("Could not enable this site. Please try again."));
   });
 });
+
+function updateIcon(enabled, tabId) {
+  chrome.action.setIcon({ tabId, path: enabled ? "/icon/enabled.png" : "/icon/disabled.png" });
+  chrome.action.enable(tabId);
+}
 
 function showStatus(message) {
   statusMessage.textContent = message;

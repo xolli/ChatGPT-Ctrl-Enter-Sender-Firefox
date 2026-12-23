@@ -1,6 +1,6 @@
 {
   "name": "chatgpt-ctrl-enter-sender-firefox",
-  "version": "2.5.8.1",
+  "version": "2.6.2",
   "private": true,
   "description": "Firefox extension that assigns Ctrl+Enter to send messages in ChatGPT and other AI chat sites",
   "main": "service-worker.js",
@@ -14,6 +14,7 @@
     "test:sites": "wdio run wdio.live.conf.js --spec tests/live/site-accessibility.spec.js",
     "test:behavior": "wdio run wdio.live.conf.js --spec tests/live/ctrl-enter-behavior.spec.js",
     "test:public": "wdio run wdio.live.conf.js --mochaOpts.grep=\"Public Sites\"",
+    "test:playwright": "npx playwright test",
     "login": "node tests/login-helper.js",
     "login:all": "node tests/login-helper.js"
   },
@@ -30,6 +31,7 @@
   },
   "homepage": "https://github.com/xolli/ChatGPT-Ctrl-Enter-Sender-Firefox#readme",
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@wdio/cli": "^9.32.0",
     "@wdio/globals": "^9.31.3",
     "@wdio/local-runner": "^9.32.0",

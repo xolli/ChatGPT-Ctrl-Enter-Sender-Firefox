@@ -4,10 +4,11 @@ import { markNewSitesSeen } from "../shared/new-sites.js";
 import { localizePage } from "../shared/i18n.js";
 
 localizePage();
-markNewSitesSeen().catch((error) => console.error("Could not record the site introduction:", error));
+markNewSitesSeen();
 
-// Repairs optional-site registrations when the background page is stale.
-syncSiteRegistrations().catch((error) => console.error("Could not sync site registrations:", error));
+// Repairs action rules and content-script registrations when the service
+// worker is still running pre-update code (see shared/site-sync.js)
+syncSiteRegistrations();
 
 const siteList = document.getElementById("siteList");
 const selectAllCheckbox = document.getElementById("selectAll");

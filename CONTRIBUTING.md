@@ -1,4 +1,4 @@
-# Contributing to ChatGPT Ctrl+Enter Sender (Firefox)
+# Contributing to ChatGPT Ctrl+Enter Sender
 
 Thank you for your interest in contributing! Please read the following guidelines before submitting issues or pull requests.
 
@@ -11,11 +11,11 @@ These sites are actively maintained and tested:
 - ChatGPT (chatgpt.com)
 - Claude (claude.ai)
 - Gemini (gemini.google.com)
-- Microsoft Copilot (copilot.microsoft.com, copilot.com, m365.cloud.microsoft)
+- Microsoft Copilot (copilot.microsoft.com, copilot.com, m365.cloud.microsoft, copilot.cloud.microsoft)
 
 ### Tier 2 — Community Supported
 These sites are supported but maintained on a best-effort basis:
-- DeepSeek, Grok, Perplexity, Mistral (Le Chat), NotebookLM, GitHub Copilot Chat, Kimi
+- DeepSeek, Grok, Perplexity, Mistral (Le Chat), NotebookLM, GitHub Copilot Chat, Kimi, Muse
 
 ### Tier 3 — Minimal Support
 These sites may be removed if they become unmaintainable:
@@ -23,9 +23,10 @@ These sites may be removed if they become unmaintainable:
 
 ## How New Sites Are Shipped
 
-Adding a required host permission can require users to approve an extension
-update. Keep new host patterns opt-in to avoid expanding required permissions
-for existing users.
+Adding a required host permission disables the extension on update until the
+user approves it, even when Chrome displays the same warning text before and
+after the update. `tests/permission-warnings.spec.js` therefore rejects both
+new warning text and any required host absent from the published baseline.
 
 - **Required** only when the host already exists in the published manifest.
 - **Opt-in** for every new host pattern, including a replacement hostname for
@@ -49,7 +50,7 @@ We consider new site support under these criteria:
 
 Pull requests for new sites are welcome but **not guaranteed to be merged**. Please include:
 1. The site URL and a description of the input element
-2. Confirmation of testing in Firefox on at least one OS
+2. Confirmation of testing on at least one OS/browser
 3. Screenshots or video demonstrating the behavior
 
 ## Bug Reports
@@ -69,8 +70,8 @@ Bug reports for Tier 1 and Tier 2 sites are always welcome. Please use the issue
 
 ## Testing
 
-Run `npm test` before opening a pull request. It runs unit tests and Firefox
-integration tests through WebdriverIO
+Run `npm test` before opening a pull request. This command runs the deterministic
+unit and extension integration suites and does not connect to supported AI sites.
 
 Tests under `tests/live/` connect to real sites and are intentionally excluded
 from the default suite. Run them only from a dedicated test environment:
@@ -106,17 +107,21 @@ python tools/check_site_urls.py --output site-url-report.md
 ## Releasing
 
 The version lives in `manifest.json`, `package.json` and `package-lock.json`, and
-the release workflow refuses to create a GitHub release when the tag and
-manifest disagree. Bump all three with one command rather than editing them by
-hand:
+the release workflow refuses to publish when the tag and the manifest disagree.
+Bump all three with one command rather than editing them by hand:
 
 ```shell
 npm run bump X.Y.Z
 ```
 
-Commit the version change on `master`; a release does not need its own branch
-Then:
+Commit that on `development`; a release does not need its own branch. Then:
 
-1. Merge changes into `master`
-2. Tag `master` with `vX.Y.Z`. The release workflow verifies the tag, runs the
-   test suite, builds the Firefox XPI, and creates a GitHub release
+1. Open a pull request from `development` to `main` and merge it
+2. Tag `main` with `vX.Y.Z`, which builds the extension ZIP and creates the GitHub release
+3. Upload that ZIP to the Chrome Web Store
+4. Copy the released `manifest.json` over `tests/baseline-manifest.json`, so the
+   permission-warning test keeps comparing against what users have installed
+
+## Firefox
+
+**Firefox support has ended.** Firefox-related issues and pull requests will be closed. See [#137](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender/issues/137) for the reasons.
