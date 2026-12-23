@@ -30,6 +30,7 @@ Chromium 版本请参阅[此处](https://github.com/masachika-kamada/ChatGPT-Ctr
 * <https://gemini.google.com>
 * <https://copilot.microsoft.com>
 * <https://copilot.com/chat> (opt-in)
+* <https://copilot.cloud.microsoft> (opt-in)
 * <https://m365.cloud.microsoft/chat>
 * <https://chat.deepseek.com>
 * <https://grok.com>
@@ -44,6 +45,7 @@ Chromium 版本请参阅[此处](https://github.com/masachika-kamada/ChatGPT-Ctr
 * <https://www.genspark.ai> (opt-in)
 * <https://duck.ai> (opt-in)
 * <https://manus.im> (opt-in)
+* <https://muse.ai> (opt-in)
 
 *可选站点仅在您选择启用时请求访问权限。这可防止因支持新主机名而导致扩展在更新后被停用。打开站点，点击扩展图标，然后按一次 "Enable on this site"。首次安装后，设置页面会打开一次以介绍这些站点。*
 

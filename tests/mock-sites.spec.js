@@ -29,6 +29,12 @@ const MOCK_SITES = [
     inputSelector: "#prompt",
   },
   {
+    name: "Gemini Lexical",
+    hostname: "gemini.google.com",
+    markup: '<div id="prompt" contenteditable="true" role="textbox" data-lexical-editor="true"></div>',
+    inputSelector: "#prompt",
+  },
+  {
     name: "Copilot",
     hostname: "copilot.microsoft.com",
     markup: '<textarea id="prompt"></textarea>',
@@ -39,6 +45,12 @@ const MOCK_SITES = [
     hostname: "m365.cloud.microsoft",
     markup: '<div id="m365-chat-editor-target-element" contenteditable="true" role="textbox"></div>',
     inputSelector: "#m365-chat-editor-target-element",
+  },
+  {
+    name: "Microsoft Copilot Cloud",
+    hostname: "copilot.cloud.microsoft",
+    markup: '<div id="prompt" contenteditable="true" role="textbox" data-lexical-editor="true"></div>',
+    inputSelector: "#prompt",
   },
   {
     name: "DeepSeek",
@@ -62,6 +74,12 @@ const MOCK_SITES = [
     name: "Mistral",
     hostname: "chat.mistral.ai",
     markup: '<div id="prompt" class="ProseMirror" contenteditable="true" role="textbox"></div>',
+    inputSelector: "#prompt",
+  },
+  {
+    name: "Muse",
+    hostname: "muse.ai",
+    markup: '<div data-hatch-composer-root><textarea id="prompt"></textarea></div>',
     inputSelector: "#prompt",
   },
   {

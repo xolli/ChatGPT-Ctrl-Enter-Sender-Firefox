@@ -30,6 +30,7 @@ export const SITE_CONFIGS = [
   { hostname: "copilot.microsoft.com", matchPatterns: ["https://copilot.microsoft.com/*"] },
   { hostname: "copilot.com", matchPatterns: ["https://copilot.com/*"], optional: true },
   { hostname: "m365.cloud.microsoft", matchPatterns: ["https://m365.cloud.microsoft/*"] },
+  { hostname: "copilot.cloud.microsoft", matchPatterns: ["https://copilot.cloud.microsoft/*"], optional: true },
   { hostname: "chat.deepseek.com", matchPatterns: ["https://chat.deepseek.com/*"] },
   { hostname: "grok.com", matchPatterns: ["https://grok.com/*"] },
   { hostname: "www.perplexity.ai", matchPatterns: ["https://www.perplexity.ai/*"] },
@@ -43,6 +44,7 @@ export const SITE_CONFIGS = [
   { hostname: "www.genspark.ai", matchPatterns: ["https://www.genspark.ai/*"], optional: true },
   { hostname: "duck.ai", matchPatterns: ["https://duck.ai/*"], optional: true },
   { hostname: "manus.im", matchPatterns: ["https://manus.im/*"], optional: true },
+  { hostname: "muse.ai", matchPatterns: ["https://muse.ai/*"], optional: true },
 ];
 
 export const OPTIONAL_SITE_CONFIGS = SITE_CONFIGS.filter((c) => c.optional);
