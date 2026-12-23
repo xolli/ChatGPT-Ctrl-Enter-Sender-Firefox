@@ -3,6 +3,8 @@ const { startGeckodriver, stopGeckodriver } = require("./tests/geckodriver");
 exports.config = {
   runner: "local",
   specs: ["./tests/*.spec.js"],
+  // Firefox uses -headless below; the Xvfb wrapper breaks WebdriverIO worker IPC.
+  autoXvfb: false,
   maxInstances: 1,
   hostname: "127.0.0.1",
   port: 4444,
