@@ -25,6 +25,15 @@ jobs:
             exit 1
           fi
 
+      - name: Verify tag matches manifest version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          MANIFEST_VERSION=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])")
+          if [ "$TAG_VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match manifest version $MANIFEST_VERSION"
+            exit 1
+          fi
+
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
@@ -42,34 +51,41 @@ jobs:
       - name: Test site URL monitor
         run: python3 -m unittest tools/test_check_site_urls.py
 
+      - name: Lint Firefox extension
+        run: npm run lint:ext
+
       - name: Run unit and integration tests
         run: npm test
 
   release:
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify tag matches manifest version
+      - name: Verify tag points to master
         run: |
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
-          MANIFEST_VERSION=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])")
-          if [ "$TAG_VERSION" != "$MANIFEST_VERSION" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match manifest version $MANIFEST_VERSION"
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::Release tags must point to a commit on master"
             exit 1
           fi
 
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Build Firefox XPI
-        run: |
-          mkdir -p _build
-          zip -r "_build/chatgpt-ctrl-enter-sender-${GITHUB_REF_NAME}.xpi" \
-            _locales/ constants/ content/ icon/ options/ popup/ shared/ \
-            service-worker.js manifest.json
+        run: npx web-ext build --filename "chatgpt-ctrl-enter-sender-${GITHUB_REF_NAME}.xpi"
 
       - name: Create GitHub Release
         env:
@@ -79,3 +95,51 @@ jobs:
             "_build/chatgpt-ctrl-enter-sender-${GITHUB_REF_NAME}.xpi" \
             --title "$GITHUB_REF_NAME" \
             --generate-notes
+
+  publish-amo:
+    name: Publish to Firefox Add-ons
+    needs: [verify, release]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    environment:
+      name: firefox-addons
+      url: https://addons.mozilla.org/en-US/firefox/addon/chatgpt-ctrl-enter-sender-fork/
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify tag points to master
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::AMO publishing is only allowed from commits on master"
+            exit 1
+          fi
+
+      - name: Verify AMO credentials
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -z "$WEB_EXT_API_KEY" ] || [ -z "$WEB_EXT_API_SECRET" ]; then
+            echo "::error::AMO_JWT_ISSUER and AMO_JWT_SECRET must be set in the 'firefox-addons' GitHub Environment"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sign and publish to Firefox Add-ons (AMO)
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: npx web-ext sign --no-input
