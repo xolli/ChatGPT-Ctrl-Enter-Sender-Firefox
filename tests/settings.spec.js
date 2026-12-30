@@ -111,4 +111,17 @@ describe("Site settings", () => {
     await browser.waitUntil(async () => (await getSiteSettings())["chatgpt.com"] === false);
     await expect($("#statusMessage")).not.toBeDisplayed();
   });
+
+  it("shows the fork notice with links to this fork and the original repository", async () => {
+    await openExtensionPage("options/options.html");
+
+    const forkNote = await $(".fork-note");
+    await expect(forkNote).toBeDisplayed();
+    await expect(forkNote).toHaveText(/fork/i);
+
+    const forkLink = await $('.fork-links a[href="https://github.com/xolli/ChatGPT-Ctrl-Enter-Sender-Firefox"]');
+    const originalLink = await $('.fork-links a[href="https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender"]');
+    await expect(forkLink).toBeDisplayed();
+    await expect(originalLink).toBeDisplayed();
+  });
 });

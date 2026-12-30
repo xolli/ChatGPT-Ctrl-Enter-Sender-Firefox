@@ -1,7 +1,7 @@
 # ChatGPT Ctrl+Enter Sender (Firefox)
 
 > **Note:** This is a fork of [masachika-kamada/ChatGPT-Ctrl-Enter-Sender](https://github.com/masachika-kamada/ChatGPT-Ctrl-Enter-Sender). 
-> The original repository discontinued Firefox support, so this fork was created to maintain compatibility with Firefox via Manifest V3.
+> The original repository discontinued Firefox support, so this fork was created to maintain compatibility with Firefox
 
 ## Overview
 
@@ -48,17 +48,6 @@ You can use this extension on the following pages:
 * <https://muse.ai> (opt-in)
 
 *Opt-in sites request access only when you choose to enable them. This prevents an update from disabling the extension when support needs a new hostname. Open the site, click the extension icon, and press "Enable on this site" once. After the first installation, the settings page opens once to introduce these sites.*
-
-## Demo Video
-
-<https://user-images.githubusercontent.com/63488322/231231536-0a45f182-eb20-4872-b469-ef0095342011.mp4>
-
-## Usage Tips
-
-We've noticed that when the following extensions are used concurrently, this extension may not function as expected.<br>
-If you encounter any issues, we recommend disabling these extensions temporarily to see if the problem is resolved.
-
-* [WebChatGPT](https://chrome.google.com/webstore/detail/webchatgpt-chatgpt-with-i/lpfemeioodjbpieminkklglpmhlngfcn)
 
 ## Testing
 

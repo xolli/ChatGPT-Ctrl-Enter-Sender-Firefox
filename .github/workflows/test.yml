@@ -42,5 +42,8 @@ jobs:
       - name: Test site URL monitor
         run: python3 -m unittest tools/test_check_site_urls.py
 
+      - name: Lint Firefox extension
+        run: npm run lint:ext
+
       - name: Run deterministic tests
         run: npm test

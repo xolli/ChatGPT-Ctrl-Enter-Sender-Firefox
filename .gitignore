@@ -10,3 +10,9 @@ tests/screenshots/*.png
 tools/logos/
 tools/supported_sites.png
 .idea
+build.sh
+*.xpi
+_build/
+web-ext-artifacts/
+.amo-upload-uuid
+.web-extension-id
