@@ -8,7 +8,7 @@
     "bump": "node tools/bump-version.js",
     "lint:ext": "web-ext lint",
     "build:ext": "web-ext build",
-    "sign:ext": "web-ext sign",
+    "sign:ext": "web-ext sign --channel=listed",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "node --test tools/*.test.js",
     "test:integration": "wdio run wdio.conf.js",
