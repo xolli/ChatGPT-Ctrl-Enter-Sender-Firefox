@@ -16,5 +16,14 @@
     },
     "sponsorNote": {
         "message": "広告もトラッキングもない、無料のオープンソースです。"
+    },
+    "forkNote": {
+        "message": "この拡張機能は ChatGPT Ctrl+Enter Sender の Firefox 版フォークです。"
+    },
+    "forkRepoLabel": {
+        "message": "この拡張機能 (Firefox フォーク):"
+    },
+    "originalRepoLabel": {
+        "message": "元の拡張機能:"
     }
 }

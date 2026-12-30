@@ -16,5 +16,14 @@
     },
     "sponsorNote": {
         "message": "Free and open source, with no ads and no tracking."
+    },
+    "forkNote": {
+        "message": "This extension is a Firefox fork of ChatGPT Ctrl+Enter Sender."
+    },
+    "forkRepoLabel": {
+        "message": "This extension (Firefox fork):"
+    },
+    "originalRepoLabel": {
+        "message": "Original extension:"
     }
 }

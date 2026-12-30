@@ -16,5 +16,14 @@
     },
     "sponsorNote": {
         "message": "免费开源，无广告、无追踪。"
+    },
+    "forkNote": {
+        "message": "此扩展是 ChatGPT Ctrl+Enter Sender 的 Firefox 分支版本。"
+    },
+    "forkRepoLabel": {
+        "message": "此扩展（Firefox 分支）："
+    },
+    "originalRepoLabel": {
+        "message": "原始扩展："
     }
 }
